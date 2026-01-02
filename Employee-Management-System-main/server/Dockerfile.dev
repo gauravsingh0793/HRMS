@@ -1,0 +1,21 @@
+# Development Dockerfile with hot reload support
+FROM node:24-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies (including devDependencies for nodemon)
+RUN npm install
+
+# Copy source code (will be overridden by volume in docker-compose)
+COPY . .
+
+# Expose port
+EXPOSE 5000
+
+# Use nodemon for hot reload in development
+CMD ["npm", "run", "server"]
+

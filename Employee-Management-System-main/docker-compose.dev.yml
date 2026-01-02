@@ -1,0 +1,69 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongodb:
+    image: mongo:7
+    container_name: ems-mongodb-dev
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: employee_management
+    volumes:
+      - mongodb_data_dev:/data/db
+    networks:
+      - ems-network-dev
+
+  # Backend Server (Development mode with hot reload)
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.dev
+    container_name: ems-server-dev
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongodb:27017/employee_management
+      # CLIENT_URL, PORT, JWT_SECRET, MAILTRAP_TOKEN should be in server/.env
+    depends_on:
+      - mongodb
+    networks:
+      - ems-network-dev
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    command: npm run server
+
+  # Frontend Client (Development mode with hot reload)
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    container_name: ems-client-dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - NODE_ENV=development
+      - VITE_EMPLOYEE_API=http://localhost:5000
+    depends_on:
+      - server
+    networks:
+      - ems-network-dev
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+
+volumes:
+  mongodb_data_dev:
+
+networks:
+  ems-network-dev:
+    driver: bridge
+
